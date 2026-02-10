@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Ultimate DC Engineering Tool</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --bg: #f8fafc;
+      --text: #334155;
+      --card-bg: #ffffff;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warning: #f59e0b;
+    }
+
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background-color: var(--bg); color: var(--text); }
+    
+    .container { 
+      max-width: 850px; 
+      margin: 0 auto; 
+      background: var(--card-bg); 
+      padding: 30px; 
+      border-radius: 16px; 
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08); 
+    }
+    
+    /* Header */
+    h1 { margin-top: 0; font-size: 22px; color: #0f172a; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; }
+    .badge { background: var(--primary); color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* Mode Switcher */
+    .mode-switch { display: flex; background: #e2e8f0; border-radius: 10px; padding: 4px; margin-bottom: 25px; }
+    .mode-btn { flex: 1; padding: 10px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #64748b; border-radius: 8px; transition: all 0.2s; }
+    .mode-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+    /* Grid Layout */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
+    
+    .input-group { display: flex; flex-direction: column; }
+    label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #64748b; }
+    
+    /* Inputs */
+    input, select { padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; background: #f8fafc; transition: 0.2s; width: 100%; box-sizing: border-box; }
+    input:focus, select:focus { border-color: var(--primary); outline: none; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* Combined Input with Convert Button */
+    .combined-input { display: flex; gap: 5px; }
+    .combined-input input { flex: 2; }
+    .combined-input select { flex: 1; min-width: 70px; }
+    
+    /* New Convert Button Style */
+    .btn-convert {
+      background: #3b82f6; color: white; border: none; border-radius: 8px;
+      padding: 0 12px; cursor: pointer; font-size: 18px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    .btn-convert:hover { background: #1d4ed8; }
+    .btn-convert:active { transform: scale(0.95); }
+
+    /* Action Button */
+    .btn-calc { 
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
+      color: white; width: 100%; padding: 18px; border: none; border-radius: 10px; 
+      font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 15px; 
+      box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2); transition: transform 0.1s;
+    }
+    .btn-calc:active { transform: scale(0.98); }
+
+    /* Results Box */
+    .results-box { 
+      background: #1e293b; color: #f1f5f9; padding: 25px; border-radius: 12px; 
+      margin-top: 30px; font-family: 'Consolas', monospace; position: relative; 
+      border-left: 6px solid var(--primary); display: none; animation: fadeIn 0.3s ease-in-out;
+    }
+    
+    .results-header { display: flex; justify-content: space-between; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 15px; color: #94a3b8; font-size: 14px; }
+    .res-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 15px; align-items: center; }
+    .res-divider { border-top: 1px dashed #475569; margin: 15px 0; }
+    
+    .val { font-weight: bold; color: #fff; }
+    .val-lg { font-size: 1.4em; }
+    .text-success { color: var(--success); }
+    .text-warn { color: var(--warning); }
+    .text-danger { color: var(--danger); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>⚡ Ultimate DC Calculator <span class="badge">PRO v2</span></h1>
+
+  <div class="mode-switch">
+    <button class="mode-btn active" id="btnModeLoad" onclick="setMode('load')">🛠️ Μελέτη Φορτίου</button>
+    <button class="mode-btn" id="btnModeFuse" onclick="setMode('fuse')">🛡️ Μελέτη Ασφάλειας</button>
+  </div>
+
+  <div class="grid">
+    <div class="input-group">
+      <label id="lblMainInput">Φορτίο Λειτουργίας</label>
+      <div class="combined-input">
+        <input type="number" id="mainValue" value="500" placeholder="Τιμή">
+        <select id="mainUnit">
+          <option value="W">Watts</option>
+          <option value="A">Amps</option>
+        </select>
+        <button class="btn-convert" onclick="convertUnits()" title="Αυτόματη Μετατροπή (A ⇄ W)">⇄</button>
+      </div>
+    </div>
+    <div class="input-group">
+      <label>Τάση Συστήματος (V)</label>
+      <input type="number" id="voltage" value="24" step="1">
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="input-group">
+      <label>Μήκος Καλωδίου (m) - Μονό</label>
+      <input type="number" id="length" value="10">
+    </div>
+    <div class="input-group">
+      <label>Υλικό Αγωγού</label>
+      <select id="material">
+        <option value="56">Χαλκός (Cu)</option>
+        <option value="35">Αλουμίνιο (Al)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="input-group">
+      <label>Θερμοκρασία Περιβάλλοντος</label>
+      <select id="temp">
+        <option value="1.15">10°C (Πολύ Κρύο)</option>
+        <option value="1.06">25°C (Κανονική)</option>
+        <option value="1.00" selected>30°C (Βάση Αναφοράς)</option>
+        <option value="0.94">35°C (Ζέστη)</option>
+        <option value="0.87">40°C (Πολλή Ζέστη)</option>
+        <option value="0.79">45°C (Μηχανοστάσιο)</option>
+        <option value="0.71">50°C (Extreme)</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <label>Όριο Πτώσης Τάσης (%)</label>
+      <select id="dropLimit">
+        <option value="1.5">1.5% (Telecom/Critical)</option>
+        <option value="3.0" selected>3.0% (Solar/Marine)</option>
+        <option value="5.0">5.0% (Φωτισμός/Γενικό)</option>
+        <option value="custom">Custom...</option>
+      </select>
+      <input type="number" id="dropLimitCustom" style="display:none; margin-top:5px;" placeholder="Ποσοστό %">
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">ΥΠΟΛΟΓΙΣΜΟΣ</button>
+
+  <div id="results" class="results-box">
+    </div>
+
+  <div class="footer">Combined Logic Engine • Safety First Design</div>
+</div>
+
+<script>
+  let currentMode = 'load';
+
+  // Βάση Δεδομένων Καλωδίων (PVC Standard)
+  const CABLES = [
+    {s: 0.75, i: 6}, {s: 1.0, i: 10}, {s: 1.5, i: 16}, {s: 2.5, i: 25},
+    {s: 4.0, i: 32}, {s: 6.0, i: 40}, {s: 10, i: 63}, {s: 16, i: 80},
+    {s: 25, i: 100}, {s: 35, i: 125}, {s: 50, i: 160}, {s: 70, i: 200},
+    {s: 95, i: 250}, {s: 120, i: 300}, {s: 150, i: 350}, {s: 185, i: 400},
+    {s: 240, i: 500}, {s: 300, i: 600}
+  ];
+
+  const FUSES = [1, 2, 4, 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 300, 400, 500, 630];
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('btnModeLoad').classList.toggle('active', mode === 'load');
+    document.getElementById('btnModeFuse').classList.toggle('active', mode === 'fuse');
+    
+    const label = document.getElementById('lblMainInput');
+    const unitSelect = document.getElementById('mainUnit');
+    const btnConv = document.querySelector('.btn-convert');
+    
+    if (mode === 'load') {
+      label.innerText = 'Φορτίο Λειτουργίας';
+      unitSelect.disabled = false;
+      btnConv.style.display = 'flex'; // Show conversion button
+    } else {
+      label.innerText = 'Μέγεθος Ασφάλειας (Fuse)';
+      unitSelect.value = 'A';
+      unitSelect.disabled = true;
+      btnConv.style.display = 'none'; // Hide conversion button
+    }
+    document.getElementById('results').style.display = 'none';
+  }
+
+  // --- NEW FUNCTION: Convert Units ---
+  function convertUnits() {
+    const valInput = document.getElementById('mainValue');
+    const unitSelect = document.getElementById('mainUnit');
+    const voltageInput = document.getElementById('voltage');
+
+    let val = parseFloat(valInput.value);
+    let v = parseFloat(voltageInput.value);
+
+    if (isNaN(val) || isNaN(v) || v === 0) {
+      alert("Παρακαλώ εισάγετε Τάση (V) και Τιμή Φορτίου για να γίνει η μετατροπή.");
+      return;
+    }
+
+    // Animation Effect (μικρό εφέ ότι κάτι άλλαξε)
+    valInput.style.backgroundColor = "#dbeafe";
+    setTimeout(() => { valInput.style.backgroundColor = "#f8fafc"; }, 300);
+
+    if (unitSelect.value === 'W') {
+      // Μετατροπή από Watts σε Amps (I = P / V)
+      let amps = val / v;
+      valInput.value = amps.toFixed(2);
+      unitSelect.value = 'A';
+    } else {
+      // Μετατροπή από Amps σε Watts (P = V * I)
+      let watts = val * v;
+      valInput.value = watts.toFixed(1);
+      unitSelect.value = 'W';
+    }
+  }
+
+  document.getElementById('dropLimit').addEventListener('change', function() {
+    const custom = document.getElementById('dropLimitCustom');
+    if(this.value === 'custom') {
+      custom.style.display = 'block';
+      custom.focus();
+    } else {
+      custom.style.display = 'none';
+    }
+  });
+
+  function calculate() {
+    const V = parseFloat(document.getElementById('voltage').value);
+    const mainVal = parseFloat(document.getElementById('mainValue').value);
+    const unit = document.getElementById('mainUnit').value;
+    const L = parseFloat(document.getElementById('length').value);
+    const sigma = parseFloat(document.getElementById('material').value); 
+    const tempFactor = parseFloat(document.getElementById('temp').value);
+    
+    let dropPct = parseFloat(document.getElementById('dropLimit').value);
+    if(document.getElementById('dropLimit').value === 'custom') {
+      dropPct = parseFloat(document.getElementById('dropLimitCustom').value);
+    }
+
+    if (!V || !mainVal || !L) {
+      alert("Παρακαλώ συμπληρώστε όλα τα πεδία.");
+      return;
+    }
+
+    let I_load, I_fuse_calc;
+    
+    if (currentMode === 'load') {
+      I_load = (unit === 'W') ? mainVal / V : mainVal;
+      let idealFuse = I_load * 1.25;
+      I_fuse_calc = FUSES.find(f => f >= idealFuse);
+      if(!I_fuse_calc) I_fuse_calc = idealFuse; 
+    } else {
+      I_fuse_calc = mainVal;
+      I_load = I_fuse_calc; 
+    }
+
+    const maxDropV = V * (dropPct / 100);
+    const reqS_voltage = (2 * L * I_load) / (sigma * maxDropV);
+
+    let selectedCable = null;
+    let cableCapacityDerated = 0;
+
+    for (let cable of CABLES) {
+      let derated = cable.i * tempFactor;
+      if (cable.s >= reqS_voltage && derated >= I_fuse_calc) {
+        selectedCable = cable;
+        cableCapacityDerated = derated;
+        break;
+      }
+    }
+
+    const resDiv = document.getElementById('results');
+    resDiv.style.display = 'block';
+
+    if (!selectedCable) {
+      resDiv.innerHTML = `<div class="text-danger" style="text-align:center">⚠️ Η εγκατάσταση απαιτεί πολύ μεγάλη διατομή (>300mm²) ή πολλαπλά καλώδια.</div>`;
+      return;
+    }
+
+    const realDropV = (2 * L * I_load) / (sigma * selectedCable.s);
+    const realDropPct = (realDropV / V) * 100;
+    const powerLoss = realDropV * I_load;
+
+    let fuseHtml = '';
+    if (currentMode === 'load') {
+        fuseHtml = `<div class="res-row"><span>Προτεινόμενη Ασφάλεια:</span> <span class="val text-success">${I_fuse_calc} A</span></div>`;
+    } else {
+        fuseHtml = `<div class="res-row"><span>Ασφάλεια Ελέγχου:</span> <span class="val text-warn">${I_fuse_calc} A</span></div>`;
+    }
+
+    resDiv.innerHTML = `
+      <div class="results-header">
+        <span>MODE: ${currentMode.toUpperCase()}</span>
+        <span>Temp Factor: ${tempFactor}</span>
+      </div>
+      
+      <div class="res-row">
+        <span>Ρεύμα Σχεδιασμού:</span> 
+        <span class="val">${I_load.toFixed(2)} A</span>
+      </div>
+      
+      ${fuseHtml}
+      
+      <div class="res-divider"></div>
+      
+      <div class="res-row">
+        <span>ΚΑΛΩΔΙΟ (Min):</span> 
+        <span class="val val-lg text-success">${selectedCable.s} mm²</span>
+      </div>
+      <div class="res-row" style="font-size:13px; color:#94a3b8;">
+        <span>Μέγιστη Αντοχή (Derated):</span> 
+        <span>${cableCapacityDerated.toFixed(1)} A</span>
+      </div>
+
+      <div class="res-divider"></div>
+
+      <div class="res-row">
+        <span>Πραγματική Πτώση Τάσης:</span> 
+        <span class="val ${realDropPct > dropPct ? 'text-danger' : 'text-success'}">
+          ${realDropV.toFixed(2)} V (${realDropPct.toFixed(2)}%)
+        </span>
+      </div>
+      <div class="res-row">
+        <span>Απώλεια Ισχύος (Θερμότητα):</span> 
+        <span class="val text-warn">${powerLoss.toFixed(1)} Watts</span>
+      </div>
+    `;
+  }
+</script>
+
+</body>
+</html>
